@@ -14,19 +14,38 @@
       "properties": {
         "activationId": {
           "type": "string",
-          "minLength": 1,
           "description": "Qualys activation ID"
         },
         "customerId": {
           "type": "string",
-          "minLength": 1,
           "description": "Qualys customer ID"
         },
         "existingSecret": {
           "type": "string",
           "description": "Name of a pre-existing Secret containing credentials"
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": ["existingSecret"],
+          "properties": {
+            "existingSecret": {
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "required": ["activationId", "customerId"],
+          "properties": {
+            "activationId": {
+              "minLength": 1
+            },
+            "customerId": {
+              "minLength": 1
+            }
+          }
+        }
+      ]
     },
     "config": {
       "type": "object",
