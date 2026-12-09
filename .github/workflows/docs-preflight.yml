@@ -1,0 +1,42 @@
+name: Helm install docs preflight
+on:
+  push:
+    branches: [ci/cloud-agent-helm-install-docs]
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: Helm ${{ matrix.helm }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        helm: [v3.19.0, v4.3.0]
+    env:
+      DOCS_SHA: 763790feddd6d5b85383598b8f777788b57b30f7
+      BASE_SHA: 1770b959eb7b876fd43cdaf73f2303a659ecfc21
+      SCHEMA_SHA: bf6b0b6f3f16ae26a4034799688be6ac3134c41e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DOCS_SHA }}
+          fetch-depth: 0
+          path: contribution
+      - uses: azure/setup-helm@v3
+        with:
+          version: ${{ matrix.helm }}
+      - name: Validate the contribution
+        working-directory: contribution
+        run: |
+          test "$(git rev-parse HEAD)" = "$DOCS_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          git diff --check "$BASE_SHA" "$DOCS_SHA"
+          helm version
+          python3 ../.github/preflight/verify-install-docs.py
+      - name: Validate with the pending schema fix
+        working-directory: contribution
+        run: |
+          git fetch https://github.com/Qualys/qualys-ca-helm.git refs/pull/1/head
+          test "$(git rev-parse FETCH_HEAD)" = "$SCHEMA_SHA"
+          git diff "$BASE_SHA" "$SCHEMA_SHA" -- charts/qualys-ca/values.schema.json | git apply
+          QUALYS_EXPECT_FIXED_SCHEMA=1 python3 ../.github/preflight/verify-install-docs.py
