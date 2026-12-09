@@ -229,33 +229,38 @@ Installing the Qualys Cloud Agent across an entire Kubernetes cluster requires o
 Organizations can deploy the Qualys Cloud Agent across their Kubernetes clusters with a few commands:
 
 ```bash
-helm repo add qualys https://nelssec.github.io/qualys-ca-helm
-helm repo update
+git clone https://github.com/Qualys/qualys-ca-helm.git
+cd qualys-ca-helm
 
-helm install qualys-agent qualys/qualys-ca \
+# Create a namespace for the bootstrapper and allow its required privileges.
+kubectl create namespace qualys
+kubectl label namespace qualys pod-security.kubernetes.io/enforce=privileged
+
+helm install qualys-agent ./charts/qualys-ca \
   --namespace qualys \
-  --create-namespace \
+  --set namespace.create=false \
   --set credentials.activationId="YOUR_ACTIVATION_ID" \
   --set credentials.customerId="YOUR_CUSTOMER_ID" \
   --set config.serverUri="YOUR_PLATFORM_URL"
 ```
 
-The Helm chart creates the namespace, deploys all required resources including the DaemonSet, secrets, ConfigMap, NetworkPolicy, and RBAC resources, and begins agent installation across all Linux nodes in the cluster.
+The Helm chart deploys all required resources including the DaemonSet, secrets, ConfigMap, NetworkPolicy, and RBAC resources, and begins agent installation across all Linux nodes in the cluster.
 
 ### Using Existing Secrets
 
-Organizations that prefer to manage secrets through existing workflows, such as external secret management systems or GitOps pipelines that create secrets separately from Helm releases, can reference pre-created secrets:
+The current chart schema rejects an existing Secret by itself. See [the credential schema fix](https://github.com/Qualys/qualys-ca-helm/pull/1) for the required chart change.
+
+Organizations that prefer to manage secrets through existing workflows, such as external secret management systems or GitOps pipelines that create secrets separately from Helm releases, can reference a Secret in the namespace prepared above. If it already contains the credentials Secret, skip the Secret creation command.
 
 ```bash
-kubectl create namespace qualys
-
 kubectl create secret generic qualys-credentials \
   --namespace qualys \
   --from-literal=ACTIVATION_ID="YOUR_ACTIVATION_ID" \
   --from-literal=CUSTOMER_ID="YOUR_CUSTOMER_ID"
 
-helm install qualys-agent qualys/qualys-ca \
+helm install qualys-agent ./charts/qualys-ca \
   --namespace qualys \
+  --set namespace.create=false \
   --set credentials.existingSecret="qualys-credentials" \
   --set config.serverUri="YOUR_PLATFORM_URL"
 ```
@@ -353,14 +358,7 @@ Continuous agent-based assessment provides the evidence and documentation that c
 
 ### Current Qualys Subscribers
 
-Organizations with existing Qualys subscriptions can deploy the Qualys Cloud Agent across their Kubernetes clusters immediately:
-
-```bash
-helm repo add qualys https://nelssec.github.io/qualys-ca-helm
-helm install qualys-agent qualys/qualys-ca --namespace qualys --create-namespace
-```
-
-For detailed configuration options, deployment guidance, and troubleshooting information, visit the [Qualys Cloud Agent Helm Chart repository](https://github.com/nelssec/qualys-ca-helm) on GitHub.
+Follow the [Quick Start](#quick-start) to install the chart from the Qualys repository. For configuration options and troubleshooting, see the [chart README](../README.md).
 
 ### New to Qualys
 
@@ -368,7 +366,7 @@ Organizations that have not yet adopted the Qualys Cloud Platform can contact th
 
 ## Resources
 
-- [GitHub Repository](https://github.com/nelssec/qualys-ca-helm)
+- [GitHub Repository](https://github.com/Qualys/qualys-ca-helm)
 - [Artifact Hub](https://artifacthub.io/packages/helm/qualys-ca/qualys-ca)
 - [Qualys Cloud Agent Documentation](https://www.qualys.com/documentation/qualys-cloud-agent/)
 - [Qualys VMDR](https://www.qualys.com/apps/vulnerability-management-detection-response/)

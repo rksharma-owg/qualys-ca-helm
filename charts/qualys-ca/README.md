@@ -23,12 +23,16 @@ This chart deploys a DaemonSet that runs a bootstrapper container on each Linux 
 ## Installation
 
 ```bash
-helm repo add qualys https://nelssec.github.io/qualys-ca-helm
-helm repo update
+git clone https://github.com/Qualys/qualys-ca-helm.git
+cd qualys-ca-helm
 
-helm install qualys-agent qualys/qualys-ca \
+# Create a namespace for the bootstrapper and allow its required privileges.
+kubectl create namespace qualys
+kubectl label namespace qualys pod-security.kubernetes.io/enforce=privileged
+
+helm install qualys-agent ./charts/qualys-ca \
   --namespace qualys \
-  --create-namespace \
+  --set namespace.create=false \
   --set credentials.activationId="YOUR_ACTIVATION_ID" \
   --set credentials.customerId="YOUR_CUSTOMER_ID" \
   --set config.serverUri="https://qagpublic.qg1.apps.qualys.com/CloudAgent/"
@@ -36,15 +40,19 @@ helm install qualys-agent qualys/qualys-ca \
 
 ### Using an Existing Secret
 
+The current chart schema rejects an existing Secret by itself. See [the credential schema fix](https://github.com/Qualys/qualys-ca-helm/pull/1) for the required chart change.
+
+Use the namespace prepared above. If it already contains the credentials Secret, skip the Secret creation command.
+
 ```bash
-kubectl create namespace qualys
 kubectl create secret generic qualys-credentials \
   --namespace qualys \
   --from-literal=ACTIVATION_ID="YOUR_ACTIVATION_ID" \
   --from-literal=CUSTOMER_ID="YOUR_CUSTOMER_ID"
 
-helm install qualys-agent qualys/qualys-ca \
+helm install qualys-agent ./charts/qualys-ca \
   --namespace qualys \
+  --set namespace.create=false \
   --set credentials.existingSecret="qualys-credentials" \
   --set config.serverUri="https://qagpublic.qg1.apps.qualys.com/CloudAgent/"
 ```
@@ -152,8 +160,7 @@ kubectl exec -n qualys <pod-name> -- \
 ## Upgrade
 
 ```bash
-helm repo update
-helm upgrade qualys-agent qualys/qualys-ca \
+helm upgrade qualys-agent ./charts/qualys-ca \
   --namespace qualys \
   --reuse-values
 ```
@@ -178,7 +185,7 @@ kubectl delete namespace qualys
 
 ## Support
 
-- **Issues**: https://github.com/nelssec/qualys-ca-helm/issues
+- **Issues**: https://github.com/Qualys/qualys-ca-helm/issues
 - **Qualys Support**: https://www.qualys.com/support/
 
 ## License

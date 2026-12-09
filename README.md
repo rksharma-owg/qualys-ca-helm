@@ -53,29 +53,21 @@ flowchart TB
 
 ## Installation
 
-### Quick Start
-
-```bash
-helm repo add qualys https://nelssec.github.io/qualys-ca-helm
-helm repo update
-
-helm install qualys-agent qualys/qualys-ca \
-  --namespace qualys \
-  --create-namespace \
-  --set credentials.activationId="YOUR_ACTIVATION_ID" \
-  --set credentials.customerId="YOUR_CUSTOMER_ID" \
-  --set config.serverUri="https://qagpublic.qg1.apps.qualys.com/CloudAgent/"
-```
-
 ### From Source
 
+Clone the Qualys repository and install the chart from the checkout.
+
 ```bash
-git clone https://github.com/nelssec/qualys-ca-helm.git
+git clone https://github.com/Qualys/qualys-ca-helm.git
 cd qualys-ca-helm
+
+# Create a namespace for the bootstrapper and allow its required privileges.
+kubectl create namespace qualys
+kubectl label namespace qualys pod-security.kubernetes.io/enforce=privileged
 
 helm install qualys-agent ./charts/qualys-ca \
   --namespace qualys \
-  --create-namespace \
+  --set namespace.create=false \
   --set credentials.activationId="YOUR_ACTIVATION_ID" \
   --set credentials.customerId="YOUR_CUSTOMER_ID" \
   --set config.serverUri="https://qagpublic.qg1.apps.qualys.com/CloudAgent/"
@@ -83,9 +75,11 @@ helm install qualys-agent ./charts/qualys-ca \
 
 ### Using Existing Secret
 
+The current chart schema rejects an existing Secret by itself. See [the credential schema fix](https://github.com/Qualys/qualys-ca-helm/pull/1) for the required chart change.
+
+Use the namespace prepared above. If it already contains the credentials Secret, skip the Secret creation command.
+
 ```bash
-# Create secret first
-kubectl create namespace qualys
 kubectl create secret generic qualys-credentials \
   --namespace qualys \
   --from-literal=ACTIVATION_ID="YOUR_ACTIVATION_ID" \
@@ -94,6 +88,7 @@ kubectl create secret generic qualys-credentials \
 # Install with existing secret
 helm install qualys-agent ./charts/qualys-ca \
   --namespace qualys \
+  --set namespace.create=false \
   --set credentials.existingSecret="qualys-credentials" \
   --set config.serverUri="https://qagpublic.qg1.apps.qualys.com/CloudAgent/"
 ```
@@ -325,7 +320,7 @@ kubectl exec -n qualys <pod-name> -- \
 
 ## Support
 
-- GitHub Issues: https://github.com/nelssec/qualys-ca-helm/issues
+- GitHub Issues: https://github.com/Qualys/qualys-ca-helm/issues
 - Qualys Support: https://www.qualys.com/support/
 
 ## License
